@@ -1,16 +1,20 @@
 require "roundhouse_ui/core"
-require "sidekiq/api"
+
+begin
+  require "sidekiq/api"
+rescue LoadError
+  raise LoadError, 'Roundhouse Sidekiq support requires `gem "sidekiq"`; ' \
+    'use `require "roundhouse_ui/solid_queue"` for Solid Queue'
+end
+
 require "roundhouse_ui/pause"
 require "roundhouse_ui/fetch"
 require "roundhouse_ui/snapshots"
-require "roundhouse_ui/audit"
+require "roundhouse_ui/audit/redis_adapter"
 require "roundhouse_ui/cancellation"
 require "roundhouse_ui/cancel_middleware"
-require "roundhouse_ui/metrics"
-require "roundhouse_ui/error_groups"
 require "roundhouse_ui/duration_collector"
 require "roundhouse_ui/backends/sidekiq"
-require "roundhouse_ui/backends/solid_queue"
 
 module RoundhouseUi
   class << self
@@ -26,4 +30,5 @@ module RoundhouseUi
   end
 
   self.backend = Backends::Sidekiq.new
+  self.audit_adapter ||= Audit::RedisAdapter.new
 end

@@ -1,4 +1,6 @@
 require "test_helper"
+require "roundhouse_ui/backends/solid_queue"
+
 module RoundhouseUi
   module Backends
     # Exercises the Solid Queue adapter against real Solid Queue AR records in the
@@ -29,6 +31,11 @@ module RoundhouseUi
         refute @backend.supports?(:retries), "Solid Queue has no retry set"
         refute @backend.supports?(:redis)
         refute @backend.supports?(:capsules)
+      end
+
+      def test_uses_the_dedicated_queue_database
+        assert_equal "queue", ::SolidQueue::Record.connection_db_config.name
+        refute ActiveRecord::Base.connection.data_source_exists?("solid_queue_jobs")
       end
 
       def test_action_capabilities_reflect_native_solid_queue_operations

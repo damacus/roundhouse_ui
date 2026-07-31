@@ -1,5 +1,3 @@
-require "sidekiq/api"
-
 module RoundhouseUi
   # Derived, single-snapshot metrics computed from data we already read
   # (Sidekiq::Stats + the live ProcessSet). No storage and no deltas — these are

@@ -23,10 +23,10 @@ step, no frontend dependency** — and **no Sidekiq Pro required**.
 - **Grouped errors** — failures fingerprinted by `class + error`, so one bad deploy is a single issue with a count, not thousands of rows.
 - **Smart bulk actions** — retry/delete every job matching a filter (not just the visible page), plus select-and-act on Dead.
 - **Search** — across the dead/retry/scheduled sets by class, JID, error, or argument value.
-- **Queue management** — pause/resume, purge with an impact count, and **snapshot → restore**.
+- **Queue management** — pause/resume, clear ready jobs, and Sidekiq **snapshot → restore**.
 - **Job inspection & editing** — full args (with redaction), error, and collapsible backtrace; edit & re-enqueue, or enqueue a new job (opt-in).
 - **Per-class durations** (opt-in) — the slowest job classes, which Sidekiq doesn't track.
-- **Audit log** — every state-changing action recorded and attributable.
+- **Optional audit log** — state-changing actions recorded through a backend-neutral adapter.
 - **⌘K command palette**, light/dark themes, compact/full-width toggle, read-only mode, and a strict self-contained CSP.
 
 Sidekiq-specific extras: **Workers** (quiet/stop, threads, heartbeat), **Redis pressure** (eviction-policy check for silent job loss), and **Capsules**.
@@ -35,25 +35,26 @@ There's **no database of its own** — Roundhouse reads your job backend directl
 
 ## Requirements
 
-- Ruby >= 3.1 · Rails >= 7.0 · Sidekiq >= 6.5 (or Solid Queue — see Backends)
+- Ruby >= 3.1 · Rails >= 7.0 · Sidekiq >= 6.5 or Solid Queue
 
 ## Installation
 
 ```ruby
-# Gemfile
-gem "roundhouse_ui"
+# Sidekiq host
+gem "sidekiq"
+gem "roundhouse_ui", require: "roundhouse_ui/sidekiq"
+
+# Solid Queue host (no Sidekiq or Redis required)
+gem "solid_queue"
+gem "roundhouse_ui", require: "roundhouse_ui/solid_queue"
 ```
 
 ## Backends
 
 Roundhouse reads through a **backend port**, so the same UI can drive different
-job systems. It defaults to **Sidekiq**; point it at **Solid Queue** in an
-initializer:
-
-```ruby
-# config/initializers/roundhouse.rb
-RoundhouseUi.backend = RoundhouseUi::Backends::SolidQueue.new
-```
+job systems. The explicit Gemfile `require` above selects it. For compatibility,
+plain `require "roundhouse_ui"` still selects Sidekiq; the host must declare
+Sidekiq itself.
 
 The UI adapts to each backend's capabilities — on Solid Queue, queue **pause is
 native** (no fetcher, no warning), and the **Retries / Redis / Capsules / Workers**
@@ -61,6 +62,20 @@ sections hide (Solid Queue has no distinct retry set, isn't Redis-backed, and
 processes are a follow-up). Dashboard, Queues, Scheduled, Dead, Busy, and the
 grouped Errors view all work on both. See
 [docs/adr/0001](docs/adr/0001-backend-port-multi-queue.md).
+
+| Capability | Sidekiq | Solid Queue |
+| --- | --- | --- |
+| Dashboard, metrics, queues, scheduled, dead, busy, errors | Yes | Yes |
+| Pause/resume and clear ready jobs | Yes | Yes |
+| Retry failed jobs and discard executions | Yes | Yes |
+| Retry set, workers, Redis, capsules | Yes | No |
+| Scheduled enqueue-now and busy cancellation | Yes | No |
+| Queue snapshots and worker controls | Yes | No |
+| Audit history | Redis adapter by default | Host adapter only |
+
+Roundhouse uses Solid Queue's models and therefore follows
+`config.solid_queue.connects_to`. A dedicated `queue` database needs no
+Roundhouse-specific connection configuration.
 
 > Running **both** Sidekiq and Solid Queue in one app (e.g. mid-migration)? That's
 > [#17](https://github.com/rjrobinson/roundhouse_ui/issues/17) — for now, one
@@ -124,7 +139,20 @@ end
 
 Every option is independent and has a safe default — set only what you need.
 `read_only`, `allow_job_editing`, and `show_sidekiq_failures` default to `false`;
-`redact_args` to `[]`; `observability` to a no-op adapter; `snapshot_store` to Redis.
+`redact_args` to `[]`; `observability` to a no-op adapter. Sidekiq defaults to Redis-backed audit and
+snapshot adapters; Solid Queue does not configure either.
+
+### Audit adapter
+
+Set `audit_adapter` to `nil` to disable recording and hide audit history, or
+supply an object with `record(actor:, action:, target:)` and `recent(limit)`:
+
+```ruby
+RoundhouseUi.audit_adapter = MyExistingAuditAdapter.new
+```
+
+The adapter can use any infrastructure already owned by the host application.
+Roundhouse adds no audit table or storage dependency.
 
 ## Pausing queues
 
@@ -246,7 +274,7 @@ Redis and run `bin/rails server` to click around.
 
 ## Roadmap
 
-- Solid Queue: Workers view + enqueue, and the multi-DB (separate queue database) case.
+- Solid Queue: Workers view + enqueue.
 - Watch Sidekiq **and** Solid Queue from one install ([#17](https://github.com/rjrobinson/roundhouse_ui/issues/17)).
 - Multi-Redis / multi-cluster view (one pane across shards).
 - Cron/periodic (recurring) views.

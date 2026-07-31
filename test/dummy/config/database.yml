@@ -11,8 +11,12 @@ development:
   database: storage/development.sqlite3
 
 test:
-  <<: *default
-  database: ":memory:"
+  primary:
+    <<: *default
+    database: ":memory:"
+  queue:
+    <<: *default
+    database: tmp/test_queue_<%= Process.pid %>.sqlite3
 
 production:
   <<: *default
