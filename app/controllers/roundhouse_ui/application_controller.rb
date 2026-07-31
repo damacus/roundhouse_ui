@@ -42,6 +42,10 @@ module RoundhouseUi
       RoundhouseUi.backend
     end
 
+    def require_capability!(capability)
+      head :not_found unless RoundhouseUi.supports?(capability)
+    end
+
     def record_audit_event
       target = params[:name] || params[:jid] || params[:id] || params[:job_class] ||
                (params[:jids].presence && "#{Array(params[:jids]).size} jobs") || params[:op]

@@ -1,5 +1,6 @@
 module RoundhouseUi
   class SnapshotsController < ApplicationController
+    before_action -> { require_capability!(:queue_snapshot) }
     before_action :require_writable!, only: %i[restore destroy]
 
     def index

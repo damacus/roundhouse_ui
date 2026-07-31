@@ -2,6 +2,8 @@ module RoundhouseUi
   class ScheduledController < ApplicationController
     include JobSetBrowsing
 
+    before_action -> { require_capability!(:scheduled_enqueue) }, only: :enqueue
+    before_action -> { require_capability!(:execution_discard) }, only: :destroy
     before_action :require_writable!, only: %i[enqueue destroy]
 
     def index

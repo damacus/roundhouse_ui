@@ -2,6 +2,8 @@ module RoundhouseUi
   # The running Sidekiq process fleet, straight from Sidekiq::ProcessSet.
   # "Quiet" stops a process from pulling new work; "Stop" begins shutdown.
   class WorkersController < ApplicationController
+    before_action -> { require_capability!(:workers) }, only: :index
+    before_action -> { require_capability!(:worker_control) }, only: %i[quiet stop]
     before_action :require_writable!, only: %i[quiet stop]
 
     def index

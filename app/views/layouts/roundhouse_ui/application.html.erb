@@ -365,8 +365,8 @@
         { label: "Dead", path: "<%= dead_set_path %>", icon: "✕" },
         <% if defined?(Sidekiq::Capsule) && RoundhouseUi.backend.supports?(:capsules) %>{ label: "Capsules", path: "<%= capsules_path %>", icon: "⊞" },<% end %>
         <% if RoundhouseUi.backend.supports?(:redis) %>{ label: "Redis", path: "<%= redis_info_path %>", icon: "◈" },<% end %>
-        { label: "Snapshots", path: "<%= snapshots_path %>", icon: "⛁" },
-        { label: "Audit log", path: "<%= audit_log_path %>", icon: "☷" },
+        <% if RoundhouseUi.backend.supports?(:queue_snapshot) %>{ label: "Snapshots", path: "<%= snapshots_path %>", icon: "⛁" },<% end %>
+        <% if RoundhouseUi.supports?(:audit_log) %>{ label: "Audit log", path: "<%= audit_log_path %>", icon: "☷" },<% end %>
         <% if RoundhouseUi.allow_job_editing %>{ label: "Enqueue job", path: "<%= new_job_path %>", icon: "＋" },<% end %>
         { label: "Toggle theme", action: "theme", icon: "◐" },
         { label: "Toggle full width", action: "width", icon: "⟷" }
@@ -474,8 +474,12 @@
         <% if RoundhouseUi.backend.supports?(:redis) %>
           <%= nav_link "Redis", redis_info_path, icon: "◈" %>
         <% end %>
-        <%= nav_link "Snapshots", snapshots_path, icon: "⛁" %>
-        <%= nav_link "Audit log", audit_log_path, icon: "☷" %>
+        <% if RoundhouseUi.backend.supports?(:queue_snapshot) %>
+          <%= nav_link "Snapshots", snapshots_path, icon: "⛁" %>
+        <% end %>
+        <% if RoundhouseUi.supports?(:audit_log) %>
+          <%= nav_link "Audit log", audit_log_path, icon: "☷" %>
+        <% end %>
       </nav>
     </aside>
 

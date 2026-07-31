@@ -3,6 +3,8 @@ module RoundhouseUi
   # Aggregated across the running processes so you can see which capsule serves
   # which queues (and answer "why isn't this queue draining?").
   class CapsulesController < ApplicationController
+    before_action -> { require_capability!(:capsules) }
+
     def index
       @capsules = aggregate
     end

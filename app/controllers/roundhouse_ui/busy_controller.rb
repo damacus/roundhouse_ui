@@ -5,6 +5,7 @@ module RoundhouseUi
   class BusyController < ApplicationController
     LONG_RUNNING = 60 # seconds
 
+    before_action -> { require_capability!(:busy_cancel) }, only: :cancel
     before_action :require_writable!, only: :cancel
 
     def index
