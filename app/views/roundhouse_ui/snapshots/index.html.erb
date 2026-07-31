@@ -14,8 +14,10 @@
           <td class="r"><%= number_with_delimiter s[:count] %></td>
           <td class="r"><span class="rh-sub"><%= s[:created_at] ? "#{time_ago_in_words(Time.at(s[:created_at]))} ago" : "—" %></span></td>
           <td class="r">
-            <%= button_to "Restore", restore_snapshot_path(s[:id]), method: :post, class: "rh-btn", form_class: "rh-inline", data: { turbo_confirm: "Re-enqueue #{number_with_delimiter s[:count]} job(s) onto “#{s[:queue]}”?" } %>
-            <%= button_to "Delete", delete_snapshot_path(s[:id]), method: :post, class: "rh-btn rh-btn-danger", form_class: "rh-inline" %>
+            <% if RoundhouseUi.backend.supports?(:queue_snapshot) %>
+              <%= button_to "Restore", restore_snapshot_path(s[:id]), method: :post, class: "rh-btn", form_class: "rh-inline", data: { turbo_confirm: "Re-enqueue #{number_with_delimiter s[:count]} job(s) onto “#{s[:queue]}”?" } %>
+              <%= button_to "Delete", delete_snapshot_path(s[:id]), method: :post, class: "rh-btn rh-btn-danger", form_class: "rh-inline" %>
+            <% end %>
           </td>
         </tr>
       <% end %>

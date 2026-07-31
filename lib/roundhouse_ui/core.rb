@@ -3,6 +3,7 @@ require "rails"
 require "roundhouse_ui/engine"
 require "roundhouse_ui/observability"
 require "roundhouse_ui/redaction"
+require "roundhouse_ui/capabilities"
 require "roundhouse_ui/health"
 
 module RoundhouseUi
@@ -21,6 +22,10 @@ module RoundhouseUi
 
     def observability
       @observability ||= Observability::NullAdapter.new
+    end
+
+    def supports?(capability)
+      backend.supports?(capability)
     end
   end
 

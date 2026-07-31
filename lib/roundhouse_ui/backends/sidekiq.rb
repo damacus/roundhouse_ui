@@ -16,7 +16,9 @@ module RoundhouseUi
       # Capabilities let the UI hide what a backend can't do. Sidekiq supports
       # all the sets/views; pause is NOT native (needs the fetcher), so it does
       # not advertise :native_pause — the "not enforced" warning still applies.
-      CAPABILITIES = %i[retries dead scheduled busy workers redis capsules].freeze
+      PAGE_CAPABILITIES = %i[retries dead scheduled busy workers redis capsules].freeze
+      ACTION_CAPABILITIES = RoundhouseUi::Capabilities::ALL_ACTIONS
+      CAPABILITIES = (PAGE_CAPABILITIES + ACTION_CAPABILITIES).freeze
       def supports?(capability) = CAPABILITIES.include?(capability)
 
       def stats        = ::Sidekiq::Stats.new

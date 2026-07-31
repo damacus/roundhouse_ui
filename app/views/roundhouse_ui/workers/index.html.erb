@@ -31,8 +31,10 @@
           <td class="r"><span class="rh-sub"><%= p["started_at"] ? "#{time_ago_in_words(Time.at(p["started_at"]))} ago" : "—" %></span></td>
           <td class="r <%= "rh-err" if stale %>"><%= p["beat"] ? "#{distance_of_time_in_words(Time.now, Time.at(p["beat"]))} ago" : "—" %></td>
           <td class="r">
-            <%= button_to "Quiet", quiet_worker_path, method: :post, params: { identity: p.identity }, class: "rh-btn", form_class: "rh-inline" %>
-            <%= button_to "Stop", stop_worker_path, method: :post, params: { identity: p.identity }, class: "rh-btn rh-btn-danger", form_class: "rh-inline", data: { turbo_confirm: "Stop #{p["hostname"]}:#{p["pid"]}?" } %>
+            <% if RoundhouseUi.backend.supports?(:worker_control) %>
+              <%= button_to "Quiet", quiet_worker_path, method: :post, params: { identity: p.identity }, class: "rh-btn", form_class: "rh-inline" %>
+              <%= button_to "Stop", stop_worker_path, method: :post, params: { identity: p.identity }, class: "rh-btn rh-btn-danger", form_class: "rh-inline", data: { turbo_confirm: "Stop #{p["hostname"]}:#{p["pid"]}?" } %>
+            <% end %>
           </td>
         </tr>
       <% end %>

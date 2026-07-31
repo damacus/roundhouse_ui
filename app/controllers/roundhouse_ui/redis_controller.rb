@@ -3,6 +3,8 @@ module RoundhouseUi
   # that Sidekiq Web doesn't have. The headline signal: an eviction policy other
   # than noeviction (with a memory cap) means Sidekiq data can be evicted.
   class RedisController < ApplicationController
+    before_action -> { require_capability!(:redis) }
+
     def show
       @info = parse_info(Sidekiq.redis { |conn| conn.call("INFO") })
     end

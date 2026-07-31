@@ -14,7 +14,9 @@ module RoundhouseUi
 
       # No retries/redis/capsules/workers (deferred); pause is native (no fetcher
       # warning). dead/scheduled/busy are supported.
-      CAPABILITIES = %i[dead scheduled busy native_pause].freeze
+      PAGE_CAPABILITIES = %i[dead scheduled busy native_pause].freeze
+      ACTION_CAPABILITIES = %i[queue_pause queue_clear failed_retry execution_discard].freeze
+      CAPABILITIES = (PAGE_CAPABILITIES + ACTION_CAPABILITIES).freeze
       def supports?(capability) = CAPABILITIES.include?(capability)
 
       def stats
@@ -29,8 +31,8 @@ module RoundhouseUi
         )
       end
 
-      def queues = ::SolidQueue::Queue.all
-      def queue(name) = ::SolidQueue::Queue.new(name)
+      def queues = ::SolidQueue::Queue.all.map { |queue| Queue.new(queue) }
+      def queue(name) = Queue.new(::SolidQueue::Queue.new(name))
 
       # No retry set in Solid Queue — surfaced via supports?(:retries) => false.
       def retry_set = EMPTY_SET
@@ -70,6 +72,20 @@ module RoundhouseUi
 
       def sq(model) = ::SolidQueue.const_get(model)
 
+      class Queue
+        def initialize(queue) = @queue = queue
+        def name = @queue.name
+        def size = @queue.size
+        def clear = @queue.clear
+
+        def latency
+          return @queue.latency if @queue.respond_to?(:latency)
+
+          oldest = ::SolidQueue::ReadyExecution.queued_as(name).minimum(:created_at) || Time.current
+          (Time.current - oldest).to_i
+        end
+      end
+
       # A collection matching the JobSet contract (each / find_job / size).
       class JobSet
         include Enumerable
@@ -105,8 +121,8 @@ module RoundhouseUi
           }
         end
 
-        def retry = @execution.retry if @execution.respond_to?(:retry)
-        def delete = @execution.destroy
+        define_method(:retry) { @execution.public_send(:retry) if @execution.respond_to?(:retry) }
+        def delete = @execution.discard
 
         private
 

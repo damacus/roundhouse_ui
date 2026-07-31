@@ -1,5 +1,8 @@
 module RoundhouseUi
   class QueuesController < ApplicationController
+    before_action -> { require_capability!(:queue_clear) }, only: :purge
+    before_action -> { require_capability!(:queue_pause) }, only: %i[pause resume]
+    before_action -> { require_capability!(:queue_snapshot) }, only: :snapshot
     before_action :require_writable!, only: %i[purge pause resume]
 
     def index
@@ -14,7 +17,7 @@ module RoundhouseUi
     # Real, OSS-supported destructive action: empties the queue in Redis.
     def purge
       backend.queue(params[:name]).clear
-      redirect_to queues_path, notice: "Purged queue “#{params[:name]}”."
+      redirect_to queues_path, notice: "Cleared ready jobs from “#{params[:name]}”."
     end
 
     def pause

@@ -2,6 +2,7 @@ module RoundhouseUi
   class DeadController < ApplicationController
     include JobSetBrowsing
 
+    before_action :require_mutation_capability!, only: %i[requeue destroy bulk bulk_all]
     before_action :require_writable!, only: %i[requeue destroy bulk bulk_all]
 
     def index
@@ -48,6 +49,11 @@ module RoundhouseUi
     end
 
     private
+
+    def require_mutation_capability!
+      capability = action_name == "destroy" || params[:op] == "delete" ? :execution_discard : :failed_retry
+      require_capability!(capability)
+    end
 
     def require_writable!
       return unless RoundhouseUi.read_only

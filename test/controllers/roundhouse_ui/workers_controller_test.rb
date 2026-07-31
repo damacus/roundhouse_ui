@@ -38,13 +38,15 @@ module RoundhouseUi
     def teardown = RoundhouseUi.read_only = false
 
     def test_index_lists_running_processes
-      stub_method(Sidekiq::ProcessSet, :new, @set) do
-        get "/roundhouse/workers"
+      with_fake_redis do
+        stub_method(Sidekiq::ProcessSet, :new, @set) do
+          get "/roundhouse/workers"
 
-        assert_response :success
-        assert_match "worker-01", @response.body
-        assert_match "default, low", @response.body
-        assert_match "3/10", @response.body
+          assert_response :success
+          assert_match "worker-01", @response.body
+          assert_match "default, low", @response.body
+          assert_match "3/10", @response.body
+        end
       end
     end
 

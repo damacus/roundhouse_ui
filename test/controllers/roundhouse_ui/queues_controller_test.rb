@@ -43,7 +43,7 @@ module RoundhouseUi
 
           assert_response :success
           assert_match "default", @response.body      # queue still listed
-          assert_match "Purge", @response.body         # non-pause controls remain
+          assert_match "Clear ready jobs", @response.body # non-pause controls remain
           refute_match "not enforced", @response.body  # warning suppressed
           refute_match "Pause", @response.body          # pause control hidden
         end
