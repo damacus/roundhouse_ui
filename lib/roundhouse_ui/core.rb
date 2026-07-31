@@ -4,12 +4,16 @@ require "roundhouse_ui/engine"
 require "roundhouse_ui/observability"
 require "roundhouse_ui/redaction"
 require "roundhouse_ui/capabilities"
+require "roundhouse_ui/audit"
+require "roundhouse_ui/metrics"
+require "roundhouse_ui/error_groups"
 require "roundhouse_ui/health"
 
 module RoundhouseUi
   class << self
     attr_accessor :read_only, :actor_resolver, :allow_job_editing, :redact_args,
-      :show_sidekiq_failures, :collect_durations, :poll_interval, :pause_enabled
+      :show_sidekiq_failures, :collect_durations, :poll_interval, :pause_enabled,
+      :audit_adapter
     attr_writer :backend, :observability
 
     def configure
@@ -17,7 +21,7 @@ module RoundhouseUi
     end
 
     def backend
-      @backend ||= Backends::Sidekiq.new
+      @backend || raise("RoundhouseUi backend is not configured")
     end
 
     def observability
@@ -25,7 +29,7 @@ module RoundhouseUi
     end
 
     def supports?(capability)
-      backend.supports?(capability)
+      capability == :audit_log ? !audit_adapter.nil? : backend.supports?(capability)
     end
   end
 

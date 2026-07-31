@@ -1,0 +1,5 @@
+source "https://rubygems.org"
+
+gem "roundhouse_ui", path: "..", require: "roundhouse_ui/solid_queue"
+gem "solid_queue", ENV.fetch("SOLID_QUEUE_VERSION", ">= 1.0")
+gem "sqlite3"

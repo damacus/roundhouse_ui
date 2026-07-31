@@ -85,11 +85,13 @@ jobs:
   # each version, not just implicitly inside the Sidekiq lanes.
   test_solid_queue:
     runs-on: ubuntu-latest
+    env:
+      BUNDLE_GEMFILE: gemfiles/solid_queue.gemfile
 
     strategy:
       fail-fast: false
       matrix:
-        solid_queue: [ "~> 1.0", "~> 1.5" ]
+        solid_queue: [ "~> 1.0.0", "~> 1.5" ]
 
     name: test (solid_queue ${{ matrix.solid_queue }})
 
@@ -107,11 +109,12 @@ jobs:
         env:
           SOLID_QUEUE_VERSION: ${{ matrix.solid_queue }}
         run: |
-          rm -f Gemfile.lock
           bundle install --jobs 4 --retry 3
 
       - name: Run tests
         env:
           RAILS_ENV: test
           SOLID_QUEUE_VERSION: ${{ matrix.solid_queue }}
-        run: bin/rails test
+        run: |
+          bundle exec ruby -Itest test/boot/solid_queue_entrypoint_test.rb
+          bundle exec bin/rails test test/backends/solid_queue_backend_test.rb test/integration/solid_queue_ui_test.rb

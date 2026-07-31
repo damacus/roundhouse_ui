@@ -4,15 +4,16 @@ ENV["RAILS_ENV"] = "test"
 require_relative "../test/dummy/config/environment"
 require "rails/test_help"
 
-# Load the Solid Queue schema into the (in-memory) test database so the Solid
+# Load the Solid Queue schema into its dedicated test database so the Solid
 # Queue backend adapter can be exercised. Loaded from the installed gem's own
 # template, so it always matches the Solid Queue version under test (the CI
 # matrix varies that version). The Sidekiq path needs no database.
 if defined?(SolidQueue)
   spec = Gem.loaded_specs["solid_queue"]
   schema = File.join(spec.gem_dir, "lib/generators/solid_queue/install/templates/db/queue_schema.rb")
+  queue_config = ActiveRecord::Base.configurations.configs_for(env_name: Rails.env, name: "queue")
   ActiveRecord::Schema.verbose = false
-  load schema
+  ActiveRecord::Tasks::DatabaseTasks.with_temporary_connection(queue_config) { load schema }
 end
 
 class ActiveSupport::TestCase
@@ -89,18 +90,16 @@ class ActiveSupport::TestCase
     Sidekiq.define_singleton_method(:redis, original)
   end
 
-  # Install a default fake Redis around every test so nothing (e.g. the audit
-  # after_action on POSTs) ever touches a real Redis. before_setup/after_teardown
-  # always run, even when a subclass defines its own #setup without super.
+  # Auditing is opt-in per test. This keeps non-audit tests independent of Redis
+  # while audit coverage explicitly supplies the Sidekiq Redis adapter.
   def before_setup
     super
-    @__rh_real_redis = Sidekiq.method(:redis)
-    fake = FakeRedis.new
-    Sidekiq.define_singleton_method(:redis) { |&blk| blk.call(fake) }
+    @__rh_audit_adapter = RoundhouseUi.audit_adapter
+    RoundhouseUi.audit_adapter = nil
   end
 
   def after_teardown
-    Sidekiq.define_singleton_method(:redis, @__rh_real_redis) if @__rh_real_redis
+    RoundhouseUi.audit_adapter = @__rh_audit_adapter
     super
   end
 end

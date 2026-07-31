@@ -61,7 +61,7 @@ module RoundhouseUi
       assert_response :success
       assert_equal 8_420_118, JSON.parse(@response.body)["processed"]
     ensure
-      RoundhouseUi.backend = nil # fall back to the default Sidekiq backend
+      RoundhouseUi.backend = Backends::Sidekiq.new
     end
 
     def test_response_carries_a_self_contained_nonce_csp

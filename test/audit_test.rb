@@ -2,7 +2,13 @@ require "test_helper"
 
 module RoundhouseUi
   class AuditTest < ActionDispatch::IntegrationTest
-    def teardown = RoundhouseUi.read_only = false
+    def setup
+      RoundhouseUi.audit_adapter = Audit::RedisAdapter.new
+    end
+
+    def teardown
+      RoundhouseUi.read_only = false
+    end
 
     def test_record_and_recent_roundtrip
       with_fake_redis do

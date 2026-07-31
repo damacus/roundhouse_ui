@@ -1,5 +1,3 @@
-require "sidekiq/api"
-
 module RoundhouseUi
   # Groups failing jobs across the retry + dead sets (and the sidekiq-failures
   # `failed` set, when opted in) by a fingerprint of job class + error class —

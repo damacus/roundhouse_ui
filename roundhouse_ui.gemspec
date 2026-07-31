@@ -6,8 +6,8 @@ Gem::Specification.new do |spec|
   spec.authors     = [ "R.J. Robinson" ]
   spec.email       = [ "rj@trainual.com" ]
   spec.homepage    = "https://github.com/rjrobinson/roundhouse_ui"
-  spec.summary     = "Roundhouse — a modern, real-time web UI for Sidekiq."
-  spec.description = "A mountable Rails engine that replaces the Sidekiq Web UI with a real-time " \
+  spec.summary     = "Roundhouse — a modern, real-time web UI for Sidekiq and Solid Queue."
+  spec.description = "A mountable Rails engine providing a real-time background-job " \
                      "control plane: live queues, search, bulk actions, stuck-queue detection, " \
                      "snapshots, and pluggable observability."
   spec.license     = "MIT"
@@ -22,5 +22,4 @@ Gem::Specification.new do |spec|
   end
 
   spec.add_dependency "rails", ">= 7.0"
-  spec.add_dependency "sidekiq", ">= 6.5"
 end

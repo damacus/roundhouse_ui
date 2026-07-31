@@ -1,4 +1,6 @@
 require "test_helper"
+require "roundhouse_ui/backends/solid_queue"
+
 module RoundhouseUi
   # End-to-end: with the backend pointed at Solid Queue, the UI renders from
   # Solid Queue's tables and hides the sections Solid Queue doesn't have.
@@ -7,11 +9,14 @@ module RoundhouseUi
       [ ::SolidQueue::FailedExecution, ::SolidQueue::ScheduledExecution,
         ::SolidQueue::ReadyExecution, ::SolidQueue::Job,
         ::SolidQueue::Pause ].each(&:delete_all)
+      @original_audit_adapter = RoundhouseUi.audit_adapter
       @original_backend = RoundhouseUi.backend
+      RoundhouseUi.audit_adapter = nil
       RoundhouseUi.backend = Backends::SolidQueue.new
     end
 
     def teardown
+      RoundhouseUi.audit_adapter = @original_audit_adapter
       RoundhouseUi.backend = @original_backend
     end
 
@@ -57,7 +62,7 @@ module RoundhouseUi
       refute_match "/roundhouse/queues/mailers/snapshot", @response.body
     end
 
-    def test_supported_mutation_succeeds_and_audit_ui_is_hidden
+    def test_supported_mutation_succeeds_without_audit_or_redis
       post "/roundhouse/queues/mailers/pause"
 
       assert_response :redirect
@@ -66,6 +71,29 @@ module RoundhouseUi
       refute_match "/roundhouse/audit", @response.body
       get "/roundhouse/audit"
       assert_response :not_found
+    end
+
+    def test_host_audit_adapter_receives_supported_mutation
+      events = []
+      adapter = Object.new
+      adapter.define_singleton_method(:record) do |**event|
+        events << event.transform_keys(&:to_s).merge("at" => Time.now.to_f)
+      end
+      adapter.define_singleton_method(:recent) { |_limit| events }
+      RoundhouseUi.audit_adapter = adapter
+
+      post "/roundhouse/queues/mailers/pause"
+
+      assert_response :redirect
+      assert_predicate events, :one?
+      assert_equal "paused queue", events.first.fetch("action")
+      assert_equal "mailers", events.first.fetch("target")
+
+      get "/roundhouse"
+      assert_match "/roundhouse/audit", @response.body
+      get "/roundhouse/audit"
+      assert_response :success
+      assert_match "paused queue", @response.body
     end
 
     def test_scheduled_page_hides_enqueue_now_but_keeps_discard
